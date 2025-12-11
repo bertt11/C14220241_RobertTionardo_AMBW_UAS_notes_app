@@ -82,166 +82,190 @@ class _NotesScreenState extends State<NotesScreen> {
     );
   }
 
-  // Helper: build fancy bubble card
   Widget _buildBubbleCard(BuildContext context, Note n, int index) {
-    final theme = Theme.of(context);
-    // Gradients to alternate for visual variety
-    final gradients = [
-      LinearGradient(colors: [Colors.indigo.shade300, Colors.indigo.shade600]),
-      LinearGradient(colors: [Colors.pink.shade300, Colors.pink.shade600]),
-      LinearGradient(colors: [Colors.teal.shade300, Colors.teal.shade600]),
-      LinearGradient(colors: [Colors.orange.shade300, Colors.orange.shade600]),
-      LinearGradient(colors: [Colors.purple.shade300, Colors.purple.shade600]),
-    ];
-    final gradient = gradients[index % gradients.length];
+  final theme = Theme.of(context);
+  final brightness = theme.brightness;
 
-    // Slight tilt/offset for 3D stack feel (based on index)
-    final tilt = (index % 5) - 2; // -2..2
-    final dx = tilt * 2.0;
-    final dy = (index % 3) * 2.0;
+  // Gradients for light & dark (choose palettes that keep good contrast)
+  final gradientsLight = [
+    LinearGradient(colors: [Colors.white, Colors.blue.shade50]),
+    LinearGradient(colors: [Colors.white, Colors.pink.shade50]),
+    LinearGradient(colors: [Colors.white, Colors.teal.shade50]),
+    LinearGradient(colors: [Colors.white, Colors.orange.shade50]),
+    LinearGradient(colors: [Colors.white, Colors.purple.shade50]),
+  ];
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Transform(
-        transform: Matrix4.identity()
-          ..translate(dx, dy)
-          ..rotateZ(tilt * 0.003), // small rotation
-        child: Stack(
-          children: [
-            // Soft shadow / floating effect
-            Container(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(18),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.12),
-                    blurRadius: 12,
-                    offset: Offset(0, 8),
-                  ),
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.06),
-                    blurRadius: 4,
-                    offset: Offset(0, 2),
-                  ),
-                ],
-              ),
+  final gradientsDark = [
+    LinearGradient(colors: [Colors.indigo.shade700, Colors.indigo.shade400]),
+    LinearGradient(colors: [Colors.pink.shade700, Colors.pink.shade400]),
+    LinearGradient(colors: [Colors.teal.shade700, Colors.teal.shade400]),
+    LinearGradient(colors: [Colors.orange.shade700, Colors.orange.shade400]),
+    LinearGradient(colors: [Colors.purple.shade700, Colors.purple.shade400]),
+  ];
+
+  final gradient = (brightness == Brightness.dark)
+      ? gradientsDark[index % gradientsDark.length]
+      : gradientsLight[index % gradientsLight.length];
+
+  // Text color depends on brightness and gradient:
+  final titleColor = (brightness == Brightness.dark) ? Colors.white : Colors.black87;
+  final bodyColor = (brightness == Brightness.dark) ? Colors.white70 : Colors.black54;
+
+  // Slight tilt/offset for 3D stack feel (based on index)
+  final tilt = (index % 5) - 2; // -2..2
+  final dx = tilt * 2.0;
+  final dy = (index % 3) * 2.0;
+
+  return Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+    child: Transform(
+      transform: Matrix4.identity()
+        ..translate(dx, dy)
+        ..rotateZ(tilt * 0.003),
+      child: Stack(
+        children: [
+          // Soft shadow / floating effect
+          Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(18),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(brightness == Brightness.dark ? 0.4 : 0.12),
+                  blurRadius: 12,
+                  offset: Offset(0, 8),
+                ),
+                BoxShadow(
+                  color: Colors.black.withOpacity(brightness == Brightness.dark ? 0.2 : 0.06),
+                  blurRadius: 4,
+                  offset: Offset(0, 2),
+                ),
+              ],
             ),
+          ),
 
-            // Main bubble card
-            Material(
-              color: Colors.transparent,
-              child: InkWell(
-                borderRadius: BorderRadius.circular(18),
-                onTap: () {
-                  // Open edit
-                  final idx = index;
-                  _editNote(idx);
-                },
-                child: Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    gradient: gradient,
-                    borderRadius: BorderRadius.circular(18),
-                    // subtle inner glow for 3D feel
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.white.withOpacity(0.12),
-                        blurRadius: 2,
-                        offset: const Offset(-1, -1),
-                        spreadRadius: 0.5,
+          // Main bubble card
+          Material(
+            color: Colors.transparent,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(18),
+              onTap: () {
+                _editNote(index);
+              },
+              child: Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  gradient: gradient,
+                  borderRadius: BorderRadius.circular(18),
+                  // subtle inner glow for 3D feel
+                  boxShadow: [
+                    BoxShadow(
+                      color: (brightness == Brightness.dark ? Colors.white : Colors.black).withOpacity(0.03),
+                      blurRadius: 2,
+                      offset: const Offset(-1, -1),
+                      spreadRadius: 0.5,
+                    ),
+                  ],
+                ),
+                child: Row(
+                  children: [
+                    // Circular leading (could be initials)
+                    Container(
+                      width: 56,
+                      height: 56,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: (brightness == Brightness.dark)
+                            ? Colors.white12
+                            : Colors.black12,
+                        border: Border.all(color: Colors.white24, width: 1),
                       ),
-                    ],
-                  ),
-                  child: Row(
-                    children: [
-                      // Circular leading (could be initials)
-                      Container(
-                        width: 56,
-                        height: 56,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: Colors.white.withOpacity(0.18),
-                          border: Border.all(color: Colors.white24, width: 1),
-                        ),
-                        alignment: Alignment.center,
-                        child: Text(
-                          (n.title.isEmpty ? 'N' : n.title[0].toUpperCase()),
-                          style: theme.textTheme.titleLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.bold),
+                      alignment: Alignment.center,
+                      child: Text(
+                        (n.title.isEmpty ? 'N' : n.title[0].toUpperCase()),
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          color: titleColor,
+                          fontWeight: FontWeight.bold,
                         ),
                       ),
+                    ),
 
-                      const SizedBox(width: 12),
+                    const SizedBox(width: 12),
 
-                      // Title + preview + date
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              n.title.isEmpty ? '(No title)' : n.title,
-                              style: theme.textTheme.titleMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w700),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                    // Title + preview + date
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            n.title.isEmpty ? '(No title)' : n.title,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              color: titleColor,
+                              fontWeight: FontWeight.w700,
                             ),
-                            const SizedBox(height: 6),
-                            Text(
-                              n.content.length > 120 ? '${n.content.substring(0, 120)}...' : n.content,
-                              style: theme.textTheme.bodyMedium?.copyWith(color: Colors.white70),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              _formatDate(n.createdAt),
-                              style: theme.textTheme.bodySmall?.copyWith(color: Colors.white70),
-                            ),
-                          ],
-                        ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            n.content.length > 120 ? '${n.content.substring(0, 120)}...' : n.content,
+                            style: theme.textTheme.bodyMedium?.copyWith(color: bodyColor),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            _formatDate(n.createdAt),
+                            style: theme.textTheme.bodySmall?.copyWith(color: bodyColor),
+                          ),
+                        ],
                       ),
+                    ),
 
-                      // Delete button (clear visible)
-                      const SizedBox(width: 8),
-                      Container(
-                        decoration: BoxDecoration(
-                          color: Colors.white24,
-                          shape: BoxShape.circle,
-                        ),
-                        child: IconButton(
-                          icon: const Icon(Icons.delete_outline),
-                          color: Colors.white,
-                          tooltip: 'Delete',
-                          onPressed: () {
-                            // show confirmation dialog
-                            showDialog(
-                              context: context,
-                              builder: (ctx) => AlertDialog(
-                                title: const Text('Confirm Delete'),
-                                content: Text('Hapus note "${n.title}"?'),
-                                actions: [
-                                  TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Batal')),
-                                  TextButton(
-                                    onPressed: () {
-                                      Navigator.of(ctx).pop();
-                                      _deleteNote(index);
-                                    },
-                                    child: const Text('Hapus', style: TextStyle(color: Colors.red)),
-                                  ),
-                                ],
-                              ),
-                            );
-                          },
-                        ),
+                    // Delete button (clear visible)
+                    const SizedBox(width: 8),
+                    Container(
+                      decoration: BoxDecoration(
+                        color: (brightness == Brightness.dark) ? Colors.white24 : Colors.black26,
+                        shape: BoxShape.circle,
                       ),
-                    ],
-                  ),
+                      child: IconButton(
+                        icon: const Icon(Icons.delete_outline),
+                        color: (brightness == Brightness.dark) ? Colors.white : Colors.black,
+                        tooltip: 'Delete',
+                        onPressed: () {
+                          // show confirmation dialog that adapts to theme
+                          showDialog(
+                            context: context,
+                            builder: (ctx) => AlertDialog(
+                              backgroundColor: theme.dialogTheme.backgroundColor,
+                              title: Text('Confirm Delete', style: theme.textTheme.titleMedium),
+                              content: Text('Hapus note "${n.title}"?', style: theme.textTheme.bodyMedium),
+                              actions: [
+                                TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text('Batal', style: theme.textTheme.labelLarge)),
+                                TextButton(
+                                  onPressed: () {
+                                    Navigator.of(ctx).pop();
+                                    _deleteNote(index);
+                                  },
+                                  child: Text('Hapus', style: theme.textTheme.labelLarge?.copyWith(color: Colors.red)),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
-    );
-  }
+    ),
+  );
+}
+
 
   @override
   Widget build(BuildContext context) {
